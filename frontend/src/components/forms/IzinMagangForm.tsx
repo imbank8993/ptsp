@@ -5,6 +5,7 @@ import { Send } from 'lucide-react';
 import FileUpload from '@/components/ui/FileUpload';
 import DatePicker from '@/components/ui/DatePicker';
 import { submitPtspForm } from '@/lib/api';
+import { todayWita } from '@/lib/datetime';
 import { SubmissionResponse } from '@/types';
 
 interface IzinMagangFormProps {
@@ -54,10 +55,20 @@ export default function IzinMagangForm({
     calculateProgress(updated);
   };
 
+  const handleRangeChange = (start: string, end: string) => {
+    const updated = { ...formData, tanggal_mulai: start, tanggal_selesai: end || start };
+    setFormData(updated);
+    calculateProgress(updated);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
+    if (!formData.tanggal_mulai) {
+      setError('Periode magang wajib dipilih.');
+      return;
+    }
     if (!formData.file_surat_pengantar) {
       setError('Surat Pengantar dari Kampus/Sekolah wajib diunggah.');
       return;
@@ -157,30 +168,21 @@ export default function IzinMagangForm({
           />
         </div>
 
-        {/* Tanggal Mulai */}
-        <div>
+        {/* Periode Magang (tunggal / rentang) */}
+        <div className="md:col-span-2">
           <label className="block text-xs font-bold text-slate-700 mb-1">
-            Tanggal Mulai Magang <span className="text-red-500">*</span>
+            Periode Magang (Mulai – Selesai) <span className="text-red-500">*</span>
           </label>
           <DatePicker
             required
+            requiredMessage="Silakan pilih periode magang."
+            isRange
             value={formData.tanggal_mulai}
-            onChange={(val) => handleChange('tanggal_mulai', val)}
-            placeholder="Pilih tanggal mulai"
-          />
-        </div>
-
-        {/* Tanggal Selesai */}
-        <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1">
-            Tanggal Selesai Magang <span className="text-red-500">*</span>
-          </label>
-          <DatePicker
-            required
-            value={formData.tanggal_selesai}
-            onChange={(val) => handleChange('tanggal_selesai', val)}
-            placeholder="Pilih tanggal selesai"
-            min={formData.tanggal_mulai}
+            valueEnd={formData.tanggal_selesai}
+            onChange={(val) => handleRangeChange(val, val)}
+            onChangeRange={handleRangeChange}
+            min={todayWita()}
+            placeholder="Pilih tanggal mulai – selesai magang"
           />
         </div>
       </div>

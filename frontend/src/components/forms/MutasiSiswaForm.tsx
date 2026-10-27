@@ -5,6 +5,7 @@ import { Send } from 'lucide-react';
 import FileUpload from '@/components/ui/FileUpload';
 import DatePicker from '@/components/ui/DatePicker';
 import { submitPtspForm } from '@/lib/api';
+import { todayWita, shiftYears } from '@/lib/datetime';
 import { SubmissionResponse } from '@/types';
 
 interface MutasiSiswaFormProps {
@@ -65,6 +66,10 @@ export default function MutasiSiswaForm({
     e.preventDefault();
     setError(null);
 
+    if (!formData.tanggal_lahir) {
+      setError('Tanggal lahir siswa wajib dipilih.');
+      return;
+    }
     if (!formData.file_permohonan_ortu) {
       setError('Surat Permohonan Mutasi dari Orang Tua wajib diunggah.');
       return;
@@ -221,8 +226,12 @@ export default function MutasiSiswaForm({
           </label>
           <DatePicker
             required
+            requiredMessage="Silakan pilih tanggal lahir siswa."
             value={formData.tanggal_lahir}
             onChange={(val) => handleChange('tanggal_lahir', val)}
+            max={todayWita()}
+            defaultViewDate={shiftYears(todayWita(), -16)}
+            initialMode="years"
             placeholder="Pilih tanggal lahir"
           />
         </div>

@@ -42,10 +42,13 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
 
-            # Pastikan file backend/.env ada dan up-to-date
-            if [ ! -f "backend/.env" ] || grep -q "your_cloudflare_r2" "backend/.env" || grep -q "password@host" "backend/.env"; then
-              echo "⚙️ Memperbarui konfigurasi backend/.env dari backend/.env.example..."
-              cp backend/.env.example backend/.env
+            # backend/.env berisi kredensial dan TIDAK disimpan di git.
+            # File ini harus sudah ada di VPS (dibuat manual sekali, lalu dipertahankan
+            # karena .env masuk .gitignore sehingga tidak tersentuh `git reset --hard`).
+            if [ ! -f "backend/.env" ] || grep -q "<isi-" "backend/.env"; then
+              echo "❌ backend/.env belum ada atau masih berisi placeholder di $DEPLOY_PATH."
+              echo "   Salin backend/.env.example menjadi backend/.env lalu isi kredensial asli, kemudian jalankan ulang deploy."
+              exit 1
             fi
 
             echo "🐳 [3/5] Build dan restart container Docker (Anti-Cache & Zero-Downtime)..."

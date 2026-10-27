@@ -19,7 +19,7 @@ export default function LayananLegalisirForm({
     nama: '',
     wa: '',
     jenis_dokumen: '',
-    jumlah_lembar: 5,
+    jumlah_lembar: '5',
     file_dokumen: '',
   });
 
@@ -42,7 +42,7 @@ export default function LayananLegalisirForm({
     return pct;
   };
 
-  const handleChange = (field: keyof typeof formData, value: any) => {
+  const handleChange = (field: keyof typeof formData, value: string) => {
     const updated = { ...formData, [field]: value };
     setFormData(updated);
     calculateProgress(updated);
@@ -52,6 +52,11 @@ export default function LayananLegalisirForm({
     e.preventDefault();
     setError(null);
 
+    const jumlah = Number(formData.jumlah_lembar);
+    if (!Number.isInteger(jumlah) || jumlah < 1 || jumlah > 50) {
+      setError('Jumlah lembar harus berupa angka bulat 1 sampai 50.');
+      return;
+    }
     if (!formData.file_dokumen) {
       setError('Scan dokumen asli wajib diunggah.');
       return;
@@ -59,7 +64,7 @@ export default function LayananLegalisirForm({
 
     setLoading(true);
     try {
-      const res = await submitPtspForm('legalisir', formData);
+      const res = await submitPtspForm('legalisir', { ...formData, jumlah_lembar: jumlah });
       onSuccess({
         ...res,
         applicant_name: formData.nama,
@@ -145,7 +150,9 @@ export default function LayananLegalisirForm({
             max={50}
             required
             value={formData.jumlah_lembar}
-            onChange={(e) => handleChange('jumlah_lembar', parseInt(e.target.value, 10) || 1)}
+            step={1}
+            inputMode="numeric"
+            onChange={(e) => handleChange('jumlah_lembar', e.target.value.replace(/[^0-9]/g, '').slice(0, 2))}
             placeholder="Contoh: 5 lembar"
             className="ptsp-input"
           />

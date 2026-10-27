@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Send } from 'lucide-react';
 import DatePicker from '@/components/ui/DatePicker';
 import { submitPtspForm } from '@/lib/api';
+import { todayWita } from '@/lib/datetime';
 import { SubmissionResponse } from '@/types';
 
 interface IzinSiswaFormProps {
@@ -53,13 +54,29 @@ export default function IzinSiswaForm({
     calculateProgress(updated);
   };
 
+  const handleRangeChange = (start: string, end: string) => {
+    const updated = { ...formData, tanggal_mulai: start, tanggal_selesai: end || start };
+    setFormData(updated);
+    calculateProgress(updated);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
+    if (!formData.tanggal_mulai) {
+      setError('Tanggal keluar dan kembali ke asrama wajib dipilih.');
+      return;
+    }
+
     setLoading(true);
     try {
-      const res = await submitPtspForm('izin-siswa', formData);
+      const payload = {
+        ...formData,
+        tanggal_selesai: formData.tanggal_selesai || formData.tanggal_mulai,
+        alasan_lainnya: formData.alasan === 'Lainnya' ? formData.alasan_lainnya : '',
+      };
+      const res = await submitPtspForm('izin-siswa', payload);
       onSuccess({
         ...res,
         applicant_name: `${formData.nama} (${formData.kelas})`,
@@ -154,6 +171,7 @@ export default function IzinSiswaForm({
             <input
               type="text"
               required
+              maxLength={150}
               value={formData.alasan_lainnya}
               onChange={(e) => handleChange('alasan_lainnya', e.target.value)}
               placeholder="Contoh: Mengikuti Final Olimpiade Sains Nasional (OSN)"
@@ -162,30 +180,21 @@ export default function IzinSiswaForm({
           </div>
         )}
 
-        {/* Tanggal Mulai Izin */}
-        <div>
+        {/* Tanggal Keluar – Kembali Asrama (tunggal / rentang) */}
+        <div className="md:col-span-2">
           <label className="block text-xs font-bold text-slate-700 mb-1">
-            Tanggal Keluar Asrama <span className="text-red-500">*</span>
+            Tanggal Keluar – Kembali ke Asrama <span className="text-red-500">*</span>
           </label>
           <DatePicker
             required
+            requiredMessage="Silakan pilih tanggal keluar dan kembali ke asrama."
+            isRange
             value={formData.tanggal_mulai}
-            onChange={(val) => handleChange('tanggal_mulai', val)}
-            placeholder="Pilih tanggal keluar"
-          />
-        </div>
-
-        {/* Tanggal Selesai Izin */}
-        <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1">
-            Tanggal Kembali ke Asrama <span className="text-red-500">*</span>
-          </label>
-          <DatePicker
-            required
-            value={formData.tanggal_selesai}
-            onChange={(val) => handleChange('tanggal_selesai', val)}
-            placeholder="Pilih tanggal kembali"
-            min={formData.tanggal_mulai}
+            valueEnd={formData.tanggal_selesai}
+            onChange={(val) => handleRangeChange(val, val)}
+            onChangeRange={handleRangeChange}
+            min={todayWita()}
+            placeholder="Pilih tanggal keluar – kembali"
           />
         </div>
 
@@ -197,6 +206,7 @@ export default function IzinSiswaForm({
           <textarea
             required
             rows={3}
+            maxLength={1000}
             value={formData.keterangan}
             onChange={(e) => handleChange('keterangan', e.target.value)}
             placeholder="Tuliskan keterangan detail izin dan penanggung jawab penjemputan..."

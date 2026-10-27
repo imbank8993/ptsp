@@ -5,6 +5,7 @@ import { Send } from 'lucide-react';
 import FileUpload from '@/components/ui/FileUpload';
 import DatePicker from '@/components/ui/DatePicker';
 import { submitPtspForm } from '@/lib/api';
+import { todayWita, shiftYears } from '@/lib/datetime';
 import { SubmissionResponse } from '@/types';
 
 interface GantiIjazahFormProps {
@@ -64,8 +65,19 @@ export default function GantiIjazahForm({
     e.preventDefault();
     setError(null);
 
-    if (!formData.file_surat_kehilangan) {
-      setError('Surat Keterangan Kehilangan dari Kepolisian wajib diunggah.');
+    if (!formData.tanggal_lahir) {
+      setError('Tanggal lahir wajib dipilih.');
+      return;
+    }
+    const berkasWajib: [keyof typeof formData, string][] = [
+      ['file_copy_ijazah', 'Foto copy ijazah'],
+      ['file_copy_ktp', 'Foto copy KTP'],
+      ['file_pas_foto', 'Pas foto 3x4 latar merah'],
+      ['file_surat_kehilangan', 'Surat Keterangan Kehilangan dari Kepolisian'],
+    ];
+    const belum = berkasWajib.filter(([key]) => !formData[key]).map(([, label]) => label);
+    if (belum.length > 0) {
+      setError(`Berkas wajib belum diunggah: ${belum.join(', ')}.`);
       return;
     }
 
@@ -151,8 +163,12 @@ export default function GantiIjazahForm({
           </label>
           <DatePicker
             required
+            requiredMessage="Silakan pilih tanggal lahir."
             value={formData.tanggal_lahir}
             onChange={(val) => handleChange('tanggal_lahir', val)}
+            max={todayWita()}
+            defaultViewDate={shiftYears(todayWita(), -20)}
+            initialMode="years"
             placeholder="Pilih tanggal lahir"
           />
         </div>
@@ -200,6 +216,7 @@ export default function GantiIjazahForm({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
         <FileUpload
           label="FOTO COPY IJAZAH (1 LBR)"
+          required
           helperText="Upload scan ijazah asli (PDF)"
           subfolder="ganti-ijazah"
           value={formData.file_copy_ijazah}
@@ -208,6 +225,7 @@ export default function GantiIjazahForm({
 
         <FileUpload
           label="FOTO COPY KTP"
+          required
           helperText="Upload scan KTP (PDF/JPG)"
           subfolder="ganti-ijazah"
           value={formData.file_copy_ktp}
@@ -216,6 +234,7 @@ export default function GantiIjazahForm({
 
         <FileUpload
           label="FOTO UKURAN 3X4 LATAR MERAH"
+          required
           helperText="Upload pas foto formal 3x4 (JPG/PNG)"
           subfolder="ganti-ijazah"
           accept=".jpg,.jpeg,.png"

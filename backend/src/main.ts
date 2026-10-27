@@ -13,6 +13,14 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
   const dbService = app.get(DatabaseService);
 
+  // Request publik datang lewat nginx -> rewrite Next.js (ptsp-frontend) -> backend.
+  // Tanpa trust proxy, semua pengunjung terbaca sebagai IP container frontend sehingga
+  // rate limit (ThrottlerGuard) berlaku bersama untuk semua orang. Nilai = jumlah hop proxy
+  // tepercaya di depan backend (default 1: container frontend; nginx sudah menambahkan
+  // IP klien ke X-Forwarded-For yang diteruskan apa adanya oleh Next.js).
+  const trustProxyHops = parseInt(process.env.TRUST_PROXY_HOPS || '1', 10);
+  app.getHttpAdapter().getInstance().set('trust proxy', Number.isNaN(trustProxyHops) ? 1 : trustProxyHops);
+
   // Security Headers via Helmet
   app.use(
     helmet({
@@ -25,14 +33,16 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
 
   // CORS Settings
-  const allowedOrigins = configService.get<string[]>('cors.origins');
+  const allowedOrigins = configService.get<string[]>('cors.origins') || [];
   app.enableCors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps, curl, postman) or matching allowed origins
+      // Izinkan request tanpa Origin (same-origin via rewrite Next.js, curl, server-to-server)
+      // atau origin yang terdaftar di CORS_ORIGIN.
       if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
         callback(null, true);
       } else {
-        callback(null, true); // Permissive in dev, logged
+        logger.warn(`CORS ditolak untuk origin: ${origin}`);
+        callback(null, false);
       }
     },
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',

@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { copyText } from '@/lib/clipboard';
+import { SCHOOL_TIMEZONE } from '@/lib/datetime';
 import {
   Check,
   Copy,
@@ -44,8 +46,9 @@ export default function SuccessModal({ data, onClose, onTrackNow }: SuccessModal
 
   if (!data) return null;
 
-  const handleCopyCode = () => {
-    navigator.clipboard.writeText(data.short_code);
+  const handleCopyCode = async () => {
+    const ok = await copyText(data.short_code);
+    if (!ok) return;
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2000);
   };
@@ -54,11 +57,13 @@ export default function SuccessModal({ data, onClose, onTrackNow }: SuccessModal
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    timeZone: SCHOOL_TIMEZONE,
   });
 
   const formattedTime = new Date().toLocaleTimeString('id-ID', {
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: SCHOOL_TIMEZONE,
   }) + ' WITA';
 
   const shareText = encodeURIComponent(

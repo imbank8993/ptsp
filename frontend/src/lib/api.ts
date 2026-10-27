@@ -37,7 +37,13 @@ export async function uploadToR2(
           reject(new Error(res.message || 'Gagal mengunggah berkas.'));
         }
       } catch (err) {
-        reject(new Error('Format balasan server tidak valid.'));
+        reject(
+          new Error(
+            xhr.status === 429
+              ? 'Terlalu banyak unggahan. Silakan tunggu sebentar lalu coba lagi.'
+              : 'Format balasan server tidak valid.',
+          ),
+        );
       }
     };
 
@@ -64,12 +70,42 @@ export async function submitPtspForm(
     body: JSON.stringify(payload),
   });
 
-  const data = await res.json();
-  if (!res.ok || !data.ok) {
-    throw new Error(data.message || 'Gagal mengirim permohonan.');
+  let data: any = null;
+  try {
+    data = await res.json();
+  } catch {
+    throw new Error(
+      res.status === 429
+        ? 'Terlalu banyak permintaan. Silakan tunggu sebentar lalu coba lagi.'
+        : 'Server tidak merespons dengan benar. Silakan coba lagi.',
+    );
+  }
+  if (!res.ok || !data?.ok) {
+    const message = data?.message || 'Gagal mengirim permohonan.';
+    // Layanan dinonaktifkan dari acca-new saat halaman masih terbuka: minta halaman memuat ulang menu.
+    if (/sedang tidak tersedia/i.test(message) && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(PTSP_SERVICES_STALE_EVENT));
+    }
+    throw new Error(message);
   }
 
   return data;
+}
+
+/** Event yang memicu halaman utama memuat ulang daftar layanan aktif. */
+export const PTSP_SERVICES_STALE_EVENT = 'ptsp:services-stale';
+
+/**
+ * Ambil daftar layanan yang diaktifkan di acca-new (halaman Layanan PTSP).
+ * Melempar error bila gagal, supaya UI tidak menampilkan semua menu sebagai cadangan.
+ */
+export async function fetchEnabledServices(): Promise<string[]> {
+  const res = await fetch(`${API_BASE}/api/ptsp/services`, { cache: 'no-store' });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.ok || !Array.isArray(data.services)) {
+    throw new Error(data?.message || 'Daftar layanan tidak dapat dimuat.');
+  }
+  return data.services.map((service: { id: string }) => service.id);
 }
 
 /**

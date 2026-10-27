@@ -5,6 +5,7 @@ import { Megaphone, Calendar, Clock, Send } from 'lucide-react';
 import FileUpload from '@/components/ui/FileUpload';
 import DatePicker from '@/components/ui/DatePicker';
 import { submitPtspForm } from '@/lib/api';
+import { todayWita, toWitaDateTime } from '@/lib/datetime';
 import { SubmissionResponse } from '@/types';
 
 interface SosialisasiFormProps {
@@ -62,6 +63,10 @@ export default function SosialisasiForm({ onSuccess, onProgressChange }: Sosiali
     e.preventDefault();
     setError(null);
 
+    if (!formData.rencana_tanggal || !formData.rencana_jam) {
+      setError('Tanggal dan jam pelaksanaan wajib diisi.');
+      return;
+    }
     if (!formData.file_url) {
       setError('Harap unggah surat permohonan / proposal terlebih dahulu.');
       return;
@@ -69,9 +74,7 @@ export default function SosialisasiForm({ onSuccess, onProgressChange }: Sosiali
 
     setLoading(true);
     try {
-      const rencana_waktu = formData.rencana_tanggal && formData.rencana_jam
-        ? `${formData.rencana_tanggal}T${formData.rencana_jam}`
-        : (formData.rencana_tanggal ? `${formData.rencana_tanggal}T08:00` : '');
+      const rencana_waktu = toWitaDateTime(formData.rencana_tanggal, formData.rencana_jam);
 
       const payload = {
         nama: formData.nama,
@@ -205,6 +208,8 @@ export default function SosialisasiForm({ onSuccess, onProgressChange }: Sosiali
           <input
             type="text"
             required
+            maxLength={30}
+            inputMode="numeric"
             value={formData.jumlah_tim}
             onChange={(e) => handleChange('jumlah_tim', e.target.value)}
             placeholder="Contoh: 5"
@@ -219,8 +224,10 @@ export default function SosialisasiForm({ onSuccess, onProgressChange }: Sosiali
           </label>
           <DatePicker
             required
+            requiredMessage="Silakan pilih tanggal pelaksanaan."
             value={formData.rencana_tanggal}
             onChange={(val) => handleChange('rencana_tanggal', val)}
+            min={todayWita()}
             placeholder="Pilih tanggal pelaksanaan"
           />
         </div>

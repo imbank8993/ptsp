@@ -155,6 +155,7 @@ export default function PengaduanForm({
           <textarea
             required
             rows={4}
+            maxLength={5000}
             value={formData.isi_laporan}
             onChange={(e) => handleChange('isi_laporan', e.target.value)}
             placeholder="Jelaskan secara rinci permasalahan, waktu, lokasi, dan kronologi kejadian..."

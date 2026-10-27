@@ -1,25 +1,33 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useCallback, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar, MousePointer } from 'lucide-react';
 import './DatePicker.css';
 
 export interface DatePickerProps {
-  value: string; // 'yyyy-mm-dd' or ''
+  value: string; // 'yyyy-mm-dd' or '' (pada mode rentang: tanggal mulai)
   onChange: (value: string) => void;
+  /** Mode rentang: pilih tanggal mulai lalu tanggal selesai (atau "1 Hari Saja"). */
   isRange?: boolean;
-  valueEnd?: string;
+  valueEnd?: string; // mode rentang: tanggal selesai
   onChangeRange?: (start: string, end: string) => void;
   placeholder?: string;
   className?: string;
   style?: CSSProperties;
   disabled?: boolean;
   required?: boolean;
+  /** Pesan validasi native ketika `required` dan belum dipilih. */
+  requiredMessage?: string;
   min?: string; // 'yyyy-mm-dd'
   max?: string; // 'yyyy-mm-dd'
+  /** Bulan yang ditampilkan saat belum ada nilai (default: hari ini, dibatasi min/max). */
+  defaultViewDate?: string;
+  /** Tampilan awal saat belum ada nilai, mis. 'years' untuk tanggal lahir. */
+  initialMode?: 'days' | 'months' | 'years';
   id?: string;
   name?: string;
+  nameEnd?: string;
   title?: string;
   placement?: 'top' | 'bottom';
 }
@@ -39,6 +47,8 @@ const BULAN = [
   'Desember',
 ];
 const HARI_PENDEK = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const PANEL_WIDTH = 292;
+const PANEL_ESTIMATE = { single: 350, range: 440 };
 
 function parseISO(v?: string): Date | null {
   if (!v) return null;
@@ -72,6 +82,12 @@ function calcDays(startISO?: string, endISO?: string): number {
   return diff >= 0 ? diff + 1 : 0;
 }
 
+function startOfToday(): Date {
+  const t = new Date();
+  t.setHours(0, 0, 0, 0);
+  return t;
+}
+
 export default function DatePicker({
   value,
   onChange,
@@ -83,10 +99,14 @@ export default function DatePicker({
   style,
   disabled,
   required,
+  requiredMessage,
   min,
   max,
+  defaultViewDate,
+  initialMode = 'days',
   id,
   name,
+  nameEnd,
   title,
   placement: placementProp,
 }: DatePickerProps) {
@@ -94,8 +114,10 @@ export default function DatePicker({
   const [viewDate, setViewDate] = useState<Date>(() => parseISO(value) || new Date());
   const [mode, setMode] = useState<'days' | 'months' | 'years'>('days');
   const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const [today, setToday] = useState<Date>(() => startOfToday());
+  const [invalid, setInvalid] = useState(false);
 
-  // Range selection state draft
+  // Draft pilihan rentang (baru disimpan ke parent saat commit)
   const [rangeStart, setRangeStart] = useState<string>('');
   const [rangeEnd, setRangeEnd] = useState<string>('');
   const [hoverIso, setHoverIso] = useState<string>('');
@@ -103,52 +125,117 @@ export default function DatePicker({
 
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const proxyRef = useRef<HTMLInputElement>(null);
+
+  const minD = useMemo(() => parseISO(min), [min]);
+  const maxD = useMemo(() => parseISO(max), [max]);
+  const selected = useMemo(() => parseISO(value), [value]);
+  const effectiveEnd = isRange ? valueEnd || value : '';
+
+  function isDisabledDate(d: Date) {
+    if (minD && d < minD) return true;
+    if (maxD && d > maxD) return true;
+    return false;
+  }
 
   const updateCoords = useCallback(() => {
     if (!rootRef.current) return;
     const rect = rootRef.current.getBoundingClientRect();
-    const panelWidth = 292;
-    const panelHeight = 350;
+    const measured = panelRef.current?.offsetHeight;
+    const panelHeight = measured && measured > 0 ? measured : isRange ? PANEL_ESTIMATE.range : PANEL_ESTIMATE.single;
     const spaceBelow = window.innerHeight - rect.bottom;
     const placeTop =
       placementProp === 'top' ||
-      (placementProp !== 'bottom' && spaceBelow < panelHeight && rect.top > panelHeight);
+      (placementProp !== 'bottom' && spaceBelow < panelHeight + 12 && rect.top > panelHeight + 12);
 
     let top = placeTop ? Math.max(10, rect.top - panelHeight - 6) : rect.bottom + 6;
-    if (!placeTop && top + panelHeight > window.innerHeight) {
+    if (!placeTop && top + panelHeight > window.innerHeight - 10) {
       top = Math.max(10, window.innerHeight - panelHeight - 10);
     }
 
     let left = rect.left;
-    if (left + panelWidth > window.innerWidth - 12) {
-      left = Math.max(12, window.innerWidth - panelWidth - 12);
+    if (left + PANEL_WIDTH > window.innerWidth - 12) {
+      left = Math.max(12, window.innerWidth - PANEL_WIDTH - 12);
     }
     if (left < 12) left = 12;
 
-    setCoords({ top, left });
-  }, [placementProp]);
+    setCoords((prev) => (prev.top === top && prev.left === left ? prev : { top, left }));
+  }, [placementProp, isRange]);
 
+  // Reset draft hanya saat panel dibuka (bukan setiap value berubah)
   useEffect(() => {
-    if (open) {
-      setViewDate(parseISO(value) || new Date());
-      setMode('days');
-      setRangeStart(value || '');
-      setRangeEnd(valueEnd || value || '');
-      setIsPickingEnd(false);
-      setHoverIso('');
-      updateCoords();
-
-      const handleScrollOrResize = () => updateCoords();
-      window.addEventListener('scroll', handleScrollOrResize, true);
-      window.addEventListener('resize', handleScrollOrResize);
-      return () => {
-        window.removeEventListener('scroll', handleScrollOrResize, true);
-        window.removeEventListener('resize', handleScrollOrResize);
-      };
+    if (!open) return;
+    const now = startOfToday();
+    setToday(now);
+    let initialView = parseISO(value) || parseISO(defaultViewDate) || now;
+    if (!value) {
+      if (minD && initialView < minD) initialView = minD;
+      if (maxD && initialView > maxD) initialView = maxD;
     }
-  }, [open, value, valueEnd, updateCoords]);
+    setViewDate(initialView);
+    setMode(value ? 'days' : initialMode);
+    setRangeStart(value || '');
+    setRangeEnd(isRange ? valueEnd || value || '' : '');
+    setIsPickingEnd(false);
+    setHoverIso('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  // Posisi panel memakai tinggi panel yang sebenarnya (mode rentang lebih tinggi)
+  useLayoutEffect(() => {
+    if (open) updateCoords();
+  }, [open, mode, isPickingEnd, rangeStart, viewDate, updateCoords]);
 
   useEffect(() => {
+    if (!open) return;
+    const handleScrollOrResize = () => updateCoords();
+    window.addEventListener('scroll', handleScrollOrResize, true);
+    window.addEventListener('resize', handleScrollOrResize);
+    return () => {
+      window.removeEventListener('scroll', handleScrollOrResize, true);
+      window.removeEventListener('resize', handleScrollOrResize);
+    };
+  }, [open, updateCoords]);
+
+  // Validasi native: hapus pesan kustom begitu nilai terisi
+  useEffect(() => {
+    proxyRef.current?.setCustomValidity('');
+    if (value) setInvalid(false);
+  }, [value]);
+
+  const commitRange = useCallback(
+    (start: string, end: string) => {
+      let finalStart = start;
+      let finalEnd = end || start;
+      if (finalStart && finalEnd && finalStart > finalEnd) {
+        [finalStart, finalEnd] = [finalEnd, finalStart];
+      }
+      if (onChangeRange) {
+        onChangeRange(finalStart, finalEnd);
+      } else {
+        onChange(finalStart);
+      }
+      setIsPickingEnd(false);
+      setOpen(false);
+    },
+    [onChange, onChangeRange],
+  );
+
+  // Menutup panel. Pada mode rentang, bila baru tanggal mulai yang dipilih,
+  // simpan sebagai rentang 1 hari agar pilihan pemohon tidak hilang diam-diam.
+  const draftRef = useRef({ isRange, isPickingEnd, rangeStart });
+  draftRef.current = { isRange, isPickingEnd, rangeStart };
+  const closePanel = useCallback(() => {
+    const d = draftRef.current;
+    if (d.isRange && d.isPickingEnd && d.rangeStart) {
+      commitRange(d.rangeStart, d.rangeStart);
+      return;
+    }
+    setOpen(false);
+  }, [commitRange]);
+
+  useEffect(() => {
+    if (!open) return;
     function onDocClick(e: MouseEvent) {
       const target = e.target as Node;
       if (
@@ -157,36 +244,19 @@ export default function DatePicker({
         panelRef.current &&
         !panelRef.current.contains(target)
       ) {
-        setOpen(false);
+        closePanel();
       }
     }
     function onEsc(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') closePanel();
     }
-    if (open) {
-      document.addEventListener('mousedown', onDocClick);
-      document.addEventListener('keydown', onEsc);
-    }
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onEsc);
     return () => {
       document.removeEventListener('mousedown', onDocClick);
       document.removeEventListener('keydown', onEsc);
     };
-  }, [open]);
-
-  const minD = useMemo(() => parseISO(min), [min]);
-  const maxD = useMemo(() => parseISO(max), [max]);
-  const selected = useMemo(() => parseISO(value), [value]);
-  const today = useMemo(() => {
-    const t = new Date();
-    t.setHours(0, 0, 0, 0);
-    return t;
-  }, []);
-
-  function isDisabledDate(d: Date) {
-    if (minD && d < minD) return true;
-    if (maxD && d > maxD) return true;
-    return false;
-  }
+  }, [open, closePanel]);
 
   const days = useMemo(() => {
     const y = viewDate.getFullYear(),
@@ -204,20 +274,6 @@ export default function DatePicker({
     return Array.from({ length: 12 }, (_, i) => base - 1 + i);
   }, [viewDate]);
 
-  function commitRange(start: string, end: string) {
-    let finalStart = start;
-    let finalEnd = end;
-    if (finalStart && finalEnd && finalStart > finalEnd) {
-      [finalStart, finalEnd] = [finalEnd, finalStart];
-    }
-    if (onChangeRange) {
-      onChangeRange(finalStart, finalEnd);
-    } else if (onChange) {
-      onChange(finalStart);
-    }
-    setOpen(false);
-  }
-
   function selectDay(d: Date) {
     if (isDisabledDate(d)) return;
     const iso = toISO(d);
@@ -232,24 +288,29 @@ export default function DatePicker({
       setRangeStart(iso);
       setRangeEnd(iso);
       setIsPickingEnd(true);
+    } else if (iso < rangeStart) {
+      // Klik sebelum tanggal mulai: jadikan tanggal mulai baru
+      setRangeStart(iso);
+      setRangeEnd(iso);
+      setIsPickingEnd(true);
     } else {
-      if (iso < rangeStart) {
-        setRangeStart(iso);
-        setRangeEnd(iso);
-        setIsPickingEnd(true);
-      } else {
-        setRangeEnd(iso);
-        setIsPickingEnd(false);
-        commitRange(rangeStart, iso);
-      }
+      setRangeEnd(iso);
+      commitRange(rangeStart, iso);
     }
   }
 
   function handleToday() {
-    if (isDisabledDate(today)) return;
-    const iso = toISO(today);
+    const now = startOfToday();
+    setToday(now);
+    if (isDisabledDate(now)) return;
+    const iso = toISO(now);
     if (isRange) {
-      commitRange(iso, iso);
+      // Saat sedang memilih tanggal selesai, "Hari ini" dipakai sebagai tanggal selesai
+      if (isPickingEnd && rangeStart && rangeStart <= iso) {
+        commitRange(rangeStart, iso);
+      } else {
+        commitRange(iso, iso);
+      }
     } else {
       onChange(iso);
       setOpen(false);
@@ -258,11 +319,13 @@ export default function DatePicker({
 
   function handleClear() {
     if (isRange) {
-      commitRange('', '');
+      if (onChangeRange) onChangeRange('', '');
+      else onChange('');
     } else {
       onChange('');
-      setOpen(false);
     }
+    setIsPickingEnd(false);
+    setOpen(false);
   }
 
   function handleConfirmSingleDay() {
@@ -274,11 +337,13 @@ export default function DatePicker({
   const activeEffectiveEnd =
     isPickingEnd && hoverIso && hoverIso >= rangeStart ? hoverIso : rangeEnd;
 
+  const todayDisabled = isDisabledDate(today);
+
   let triggerText = placeholder;
   if (value) {
-    if (isRange && valueEnd && valueEnd !== value) {
-      const count = calcDays(value, valueEnd);
-      triggerText = `${fmtDisplay(value)} — ${fmtDisplay(valueEnd)} (${count} Hari)`;
+    if (isRange && effectiveEnd && effectiveEnd !== value) {
+      const count = calcDays(value, effectiveEnd);
+      triggerText = `${fmtDisplay(value)} — ${fmtDisplay(effectiveEnd)} (${count} Hari)`;
     } else {
       triggerText = isRange ? `${fmtDisplay(value)} (1 Hari)` : fmtDisplay(value);
     }
@@ -289,11 +354,17 @@ export default function DatePicker({
       <button
         type="button"
         id={id}
-        className={`dpk-trigger${disabled ? ' dpk-disabled' : ''}${open ? ' dpk-open' : ''}`}
-        onClick={() => !disabled && setOpen((o) => !o)}
+        className={`dpk-trigger${disabled ? ' dpk-disabled' : ''}${open ? ' dpk-open' : ''}${invalid ? ' dpk-invalid' : ''}`}
+        onClick={() => {
+          if (disabled) return;
+          if (open) closePanel();
+          else setOpen(true);
+        }}
         disabled={disabled}
         style={style}
         title={title}
+        aria-haspopup="dialog"
+        aria-expanded={open}
       >
         <svg className="dpk-icon" width="16" height="16" viewBox="0 0 24 24" fill="none">
           <rect x="3" y="5" width="18" height="16" rx="4" stroke="currentColor" strokeWidth="1.7" />
@@ -307,7 +378,25 @@ export default function DatePicker({
         </svg>
         <span className={value ? 'dpk-value' : 'dpk-placeholder'}>{triggerText}</span>
       </button>
-      {name && <input type="hidden" name={name} value={value} required={required} />}
+
+      {/* Input bayangan agar `required` ikut divalidasi browser saat form disubmit */}
+      {required && !disabled && (
+        <input
+          ref={proxyRef}
+          className="dpk-required-proxy"
+          tabIndex={-1}
+          aria-hidden="true"
+          required
+          value={value}
+          onChange={() => undefined}
+          onInvalid={(e) => {
+            e.currentTarget.setCustomValidity(requiredMessage || 'Silakan pilih tanggal terlebih dahulu.');
+            setInvalid(true);
+          }}
+        />
+      )}
+      {name && <input type="hidden" name={name} value={value} />}
+      {isRange && nameEnd && <input type="hidden" name={nameEnd} value={effectiveEnd} />}
 
       {open &&
         typeof document !== 'undefined' &&
@@ -385,7 +474,7 @@ export default function DatePicker({
                     <span key={h}>{h}</span>
                   ))}
                 </div>
-                <div className="dpk-days">
+                <div className="dpk-days" onMouseLeave={() => setHoverIso('')}>
                   {days.map((d, i) => {
                     const iso = toISO(d);
                     const inMonth = d.getMonth() === viewDate.getMonth();
@@ -453,11 +542,22 @@ export default function DatePicker({
                         </>
                       )}
                     </div>
+                    {isPickingEnd && (
+                      <div className="dpk-range-tip">
+                        Menutup kalender sekarang akan menyimpan 1 hari.
+                      </div>
+                    )}
                   </div>
                 )}
 
                 <div className="dpk-footer">
-                  <button type="button" className="dpk-link" onClick={handleToday}>
+                  <button
+                    type="button"
+                    className="dpk-link"
+                    onClick={handleToday}
+                    disabled={todayDisabled}
+                    style={todayDisabled ? { opacity: 0.4, cursor: 'not-allowed' } : undefined}
+                  >
                     Hari ini
                   </button>
                   {value && (

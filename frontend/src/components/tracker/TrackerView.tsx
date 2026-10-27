@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { Search, QrCode, CheckCircle2, Clock, AlertTriangle, XCircle, ArrowRight, Copy, CheckCheck, RefreshCw } from 'lucide-react';
 import { trackPtsp } from '@/lib/api';
+import { copyText } from '@/lib/clipboard';
+import { SCHOOL_TIMEZONE } from '@/lib/datetime';
 import { TrackingData } from '@/types';
 
 interface TrackerViewProps {
@@ -18,8 +20,10 @@ export default function TrackerView({ initialToken = '' }: TrackerViewProps) {
 
   useEffect(() => {
     if (initialToken) {
+      setQuery(initialToken);
       handleSearch(initialToken);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialToken]);
 
   const handleSearch = async (codeToSearch?: string) => {
@@ -45,7 +49,7 @@ export default function TrackerView({ initialToken = '' }: TrackerViewProps) {
 
   const handleCopyCode = () => {
     if (data?.short_code) {
-      navigator.clipboard.writeText(data.short_code);
+      void copyText(data.short_code);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
@@ -126,7 +130,7 @@ export default function TrackerView({ initialToken = '' }: TrackerViewProps) {
                 {data.applicant_masked_name || 'Pemohon'}
               </h3>
               <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-                Diajukan pada {new Date(data.created_at).toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' })}
+                Diajukan pada {new Date(data.created_at).toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short', timeZone: SCHOOL_TIMEZONE })}
               </p>
             </div>
 

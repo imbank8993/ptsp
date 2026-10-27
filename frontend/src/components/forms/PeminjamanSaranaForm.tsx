@@ -5,6 +5,7 @@ import { Send } from 'lucide-react';
 import FileUpload from '@/components/ui/FileUpload';
 import DatePicker from '@/components/ui/DatePicker';
 import { submitPtspForm } from '@/lib/api';
+import { todayWita, toWitaDateTime } from '@/lib/datetime';
 import { SubmissionResponse } from '@/types';
 
 interface PeminjamanSaranaFormProps {
@@ -20,10 +21,13 @@ export default function PeminjamanSaranaForm({
     nama: '',
     wa: '',
     alamat: '',
-    rencana_tanggal: '',
-    rencana_jam: '',
+    tanggal_mulai: '',
+    tanggal_selesai: '',
+    jam_mulai: '',
+    jam_selesai: '',
     file_proposal: '',
   });
+  const minDate = todayWita();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,8 +38,9 @@ export default function PeminjamanSaranaForm({
       'nama',
       'wa',
       'alamat',
-      'rencana_tanggal',
-      'rencana_jam',
+      'tanggal_mulai',
+      'jam_mulai',
+      'jam_selesai',
       'file_proposal',
     ];
     requiredKeys.forEach((k) => {
@@ -52,10 +57,30 @@ export default function PeminjamanSaranaForm({
     calculateProgress(updated);
   };
 
+  const handleRangeChange = (start: string, end: string) => {
+    const updated = { ...formData, tanggal_mulai: start, tanggal_selesai: end || start };
+    setFormData(updated);
+    calculateProgress(updated);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
+    if (!formData.tanggal_mulai) {
+      setError('Tanggal peminjaman wajib dipilih.');
+      return;
+    }
+    const tanggalSelesai = formData.tanggal_selesai || formData.tanggal_mulai;
+    if (
+      tanggalSelesai === formData.tanggal_mulai &&
+      formData.jam_mulai &&
+      formData.jam_selesai &&
+      formData.jam_selesai <= formData.jam_mulai
+    ) {
+      setError('Jam selesai harus setelah jam mulai pada hari yang sama.');
+      return;
+    }
     if (!formData.file_proposal) {
       setError('Proposal / Surat Permohonan wajib diunggah.');
       return;
@@ -63,15 +88,12 @@ export default function PeminjamanSaranaForm({
 
     setLoading(true);
     try {
-      const tanggal_mulai = formData.rencana_tanggal && formData.rencana_jam
-        ? `${formData.rencana_tanggal}T${formData.rencana_jam}`
-        : (formData.rencana_tanggal ? `${formData.rencana_tanggal}T08:00` : '');
-
       const payload = {
         nama: formData.nama,
         wa: formData.wa,
         alamat: formData.alamat,
-        tanggal_mulai,
+        tanggal_mulai: toWitaDateTime(formData.tanggal_mulai, formData.jam_mulai),
+        tanggal_selesai: toWitaDateTime(tanggalSelesai, formData.jam_selesai),
         file_proposal: formData.file_proposal,
       };
 
@@ -148,29 +170,53 @@ export default function PeminjamanSaranaForm({
           />
         </div>
 
-        {/* Tanggal Pelaksanaan */}
+        {/* Tanggal Peminjaman (tunggal / rentang) */}
         <div>
           <label className="block text-xs font-bold text-slate-700 mb-1">
-            Tanggal Pelaksanaan <span className="text-red-500">*</span>
+            Tanggal Peminjaman <span className="text-red-500">*</span>
           </label>
           <DatePicker
             required
-            value={formData.rencana_tanggal}
-            onChange={(val) => handleChange('rencana_tanggal', val)}
-            placeholder="Pilih tanggal pelaksanaan"
+            requiredMessage="Silakan pilih tanggal peminjaman."
+            isRange
+            value={formData.tanggal_mulai}
+            valueEnd={formData.tanggal_selesai}
+            onChange={(val) => handleRangeChange(val, val)}
+            onChangeRange={handleRangeChange}
+            min={minDate}
+            placeholder="Pilih tanggal / rentang peminjaman"
           />
         </div>
 
-        {/* Waktu / Jam Pelaksanaan */}
+        {/* Jam Mulai */}
         <div>
           <label className="block text-xs font-bold text-slate-700 mb-1">
-            Waktu / Jam Pelaksanaan <span className="text-red-500">*</span>
+            Jam Mulai <span className="text-red-500">*</span>
           </label>
           <input
             type="time"
             required
-            value={formData.rencana_jam}
-            onChange={(e) => handleChange('rencana_jam', e.target.value)}
+            value={formData.jam_mulai}
+            onChange={(e) => handleChange('jam_mulai', e.target.value)}
+            onClick={(e) => {
+              try {
+                (e.target as HTMLInputElement).showPicker?.();
+              } catch {}
+            }}
+            className="ptsp-input cursor-pointer"
+          />
+        </div>
+
+        {/* Jam Selesai */}
+        <div>
+          <label className="block text-xs font-bold text-slate-700 mb-1">
+            Jam Selesai <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="time"
+            required
+            value={formData.jam_selesai}
+            onChange={(e) => handleChange('jam_selesai', e.target.value)}
             onClick={(e) => {
               try {
                 (e.target as HTMLInputElement).showPicker?.();

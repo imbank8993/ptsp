@@ -18,8 +18,10 @@ import {
 import { ServiceId } from '@/types';
 
 interface SidebarProps {
-  activeService: ServiceId;
+  activeService: ServiceId | null;
   visibleServiceIds?: ServiceId[];
+  /** true selama daftar layanan dari pengaturan acca-new belum dimuat. */
+  loadingServices?: boolean;
   onSelectService: (id: ServiceId) => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
@@ -86,6 +88,7 @@ export const PTSP_SERVICES = [
 export default function Sidebar({
   activeService,
   visibleServiceIds,
+  loadingServices = false,
   onSelectService,
   mobileOpen,
   onCloseMobile,
@@ -124,6 +127,13 @@ export default function Sidebar({
 
       {/* Services List with independent smooth scrolling and clean compact gap */}
       <div className="flex-1 overflow-y-auto no-scrollbar px-3 py-3 space-y-1">
+        {loadingServices &&
+          Array.from({ length: 5 }).map((_, i) => (
+            <div key={`sk-${i}`} className="flex items-center gap-3 px-3.5 py-2.5" aria-hidden="true">
+              <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse shrink-0" />
+              <div className="h-3 rounded bg-slate-100 dark:bg-slate-800 animate-pulse" style={{ width: `${55 + ((i * 17) % 35)}%` }} />
+            </div>
+          ))}
         {PTSP_SERVICES.filter((item) => item.id === 'tracker' || !visibleServiceIds || visibleServiceIds.includes(item.id)).map((item) => {
           const Icon = item.icon;
           const isActive = activeService === item.id;

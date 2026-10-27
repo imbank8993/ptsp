@@ -464,3 +464,35 @@
 .dark .dpk-range-text {
   color: #f1f5f9 !important;
 }
+
+/* Input bayangan untuk validasi native `required` (hidden input tidak divalidasi browser). */
+.dpk-required-proxy {
+  position: absolute;
+  left: 14px;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dpk-trigger.dpk-invalid {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15) !important;
+}
+
+.dpk-range-summary {
+  flex-wrap: wrap;
+}
+
+.dpk-range-tip {
+  flex-basis: 100%;
+  width: 100%;
+  margin-top: 6px;
+  font-size: 0.68rem;
+  color: var(--n-muted, #64748b);
+  text-align: center;
+}

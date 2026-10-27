@@ -3,13 +3,13 @@ import {
   IsNotEmpty,
   IsOptional,
   MaxLength,
-  MinLength,
   IsInt,
   Min,
   Max,
   IsIn,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { IsDateOnly, IsDateTimeValue, IsWaNumber } from '../../common/validators/date.validators';
 
 export class SubmitSosialisasiDto {
   @IsString()
@@ -20,6 +20,7 @@ export class SubmitSosialisasiDto {
   @IsString()
   @IsNotEmpty({ message: 'Nomor WhatsApp wajib diisi' })
   @MaxLength(20, { message: 'Nomor WhatsApp maksimal 20 digit' })
+  @IsWaNumber()
   wa: string;
 
   @IsString()
@@ -39,11 +40,10 @@ export class SubmitSosialisasiDto {
 
   @IsString()
   @IsNotEmpty({ message: 'Jumlah anggota tim wajib diisi' })
-  @MaxLength(30)
+  @MaxLength(30, { message: 'Jumlah anggota tim maksimal 30 karakter' })
   jumlah_tim: string;
 
-  @IsString()
-  @IsNotEmpty({ message: 'Rencana pelaksanaan wajib diisi' })
+  @IsDateTimeValue({ message: 'Tanggal dan jam pelaksanaan wajib diisi dengan benar' })
   rencana_waktu: string;
 
   @IsString()
@@ -65,6 +65,7 @@ export class SubmitPeminjamanSaranaDto {
   @IsString()
   @IsNotEmpty({ message: 'Nomor WhatsApp wajib diisi' })
   @MaxLength(20)
+  @IsWaNumber()
   wa: string;
 
   @IsString()
@@ -72,13 +73,11 @@ export class SubmitPeminjamanSaranaDto {
   @MaxLength(150)
   alamat: string;
 
-  @IsString()
-  @IsNotEmpty({ message: 'Jadwal peminjaman mulai wajib diisi' })
+  @IsDateTimeValue({ message: 'Tanggal dan jam mulai peminjaman wajib diisi dengan benar' })
   tanggal_mulai: string;
 
-  @IsString()
-  @IsOptional()
-  tanggal_selesai?: string;
+  @IsDateTimeValue({ message: 'Tanggal dan jam selesai peminjaman wajib diisi dengan benar' })
+  tanggal_selesai: string;
 
   @IsString()
   @IsNotEmpty({ message: 'Proposal / Surat Permohonan wajib diunggah' })
@@ -94,6 +93,7 @@ export class SubmitIzinPenelitianDto {
   @IsString()
   @IsNotEmpty({ message: 'Nomor WhatsApp wajib diisi' })
   @MaxLength(20)
+  @IsWaNumber()
   wa: string;
 
   @IsString()
@@ -106,12 +106,10 @@ export class SubmitIzinPenelitianDto {
   @MaxLength(150)
   judul_penelitian: string;
 
-  @IsString()
-  @IsNotEmpty({ message: 'Tanggal mulai penelitian wajib diisi' })
+  @IsDateOnly({ message: 'Tanggal mulai penelitian wajib dipilih' })
   tanggal_mulai: string;
 
-  @IsString()
-  @IsNotEmpty({ message: 'Tanggal selesai penelitian wajib diisi' })
+  @IsDateOnly({ message: 'Tanggal selesai penelitian wajib dipilih' })
   tanggal_selesai: string;
 
   @IsString()
@@ -128,10 +126,12 @@ export class SubmitLegalisirDto {
   @IsString()
   @IsNotEmpty({ message: 'Nomor WhatsApp wajib diisi' })
   @MaxLength(20)
+  @IsWaNumber()
   wa: string;
 
   @IsString()
   @IsNotEmpty({ message: 'Jenis dokumen wajib dipilih' })
+  @MaxLength(100)
   jenis_dokumen: string;
 
   @Type(() => Number)
@@ -154,6 +154,7 @@ export class SubmitPenggantiIjazahDto {
   @IsString()
   @IsNotEmpty({ message: 'Nomor WhatsApp aktif wajib diisi' })
   @MaxLength(20)
+  @IsWaNumber()
   wa: string;
 
   @IsString()
@@ -161,8 +162,7 @@ export class SubmitPenggantiIjazahDto {
   @MaxLength(40)
   tempat_lahir: string;
 
-  @IsString()
-  @IsNotEmpty({ message: 'Tanggal lahir wajib diisi' })
+  @IsDateOnly({ message: 'Tanggal lahir wajib dipilih' })
   tanggal_lahir: string;
 
   @IsString()
@@ -176,20 +176,20 @@ export class SubmitPenggantiIjazahDto {
   nisn: string;
 
   @IsString()
-  @IsOptional()
-  file_copy_ijazah?: string;
+  @IsNotEmpty({ message: 'Foto copy ijazah wajib diunggah' })
+  file_copy_ijazah: string;
 
   @IsString()
-  @IsOptional()
-  file_copy_ktp?: string;
+  @IsNotEmpty({ message: 'Foto copy KTP wajib diunggah' })
+  file_copy_ktp: string;
 
   @IsString()
-  @IsOptional()
-  file_pas_foto?: string;
+  @IsNotEmpty({ message: 'Pas foto 3x4 latar merah wajib diunggah' })
+  file_pas_foto: string;
 
   @IsString()
-  @IsOptional()
-  file_surat_kehilangan?: string;
+  @IsNotEmpty({ message: 'Surat keterangan kehilangan dari kepolisian wajib diunggah' })
+  file_surat_kehilangan: string;
 }
 
 export class SubmitIzinMagangDto {
@@ -201,6 +201,7 @@ export class SubmitIzinMagangDto {
   @IsString()
   @IsNotEmpty({ message: 'Nomor WhatsApp wajib diisi' })
   @MaxLength(20)
+  @IsWaNumber()
   wa: string;
 
   @IsString()
@@ -213,17 +214,15 @@ export class SubmitIzinMagangDto {
   @MaxLength(100)
   jurusan: string;
 
-  @IsString()
-  @IsNotEmpty({ message: 'Tanggal mulai wajib diisi' })
+  @IsDateOnly({ message: 'Tanggal mulai magang wajib dipilih' })
   tanggal_mulai: string;
 
-  @IsString()
-  @IsNotEmpty({ message: 'Tanggal selesai wajib diisi' })
+  @IsDateOnly({ message: 'Tanggal selesai magang wajib dipilih' })
   tanggal_selesai: string;
 
   @IsString()
-  @IsOptional()
-  file_surat_pengantar?: string;
+  @IsNotEmpty({ message: 'Surat pengantar dari kampus/sekolah wajib diunggah' })
+  file_surat_pengantar: string;
 }
 
 export class SubmitMutasiSiswaDto {
@@ -235,6 +234,7 @@ export class SubmitMutasiSiswaDto {
   @IsString()
   @IsNotEmpty({ message: 'Nomor WhatsApp orang tua/wali wajib diisi' })
   @MaxLength(20)
+  @IsWaNumber()
   wa: string;
 
   @IsString()
@@ -242,8 +242,7 @@ export class SubmitMutasiSiswaDto {
   @MaxLength(40)
   tempat_lahir: string;
 
-  @IsString()
-  @IsNotEmpty({ message: 'Tanggal lahir wajib diisi' })
+  @IsDateOnly({ message: 'Tanggal lahir wajib dipilih' })
   tanggal_lahir: string;
 
   @IsString()
@@ -271,8 +270,8 @@ export class SubmitMutasiSiswaDto {
   alasan_pindah: string;
 
   @IsString()
-  @IsOptional()
-  file_permohonan_ortu?: string;
+  @IsNotEmpty({ message: 'Surat permohonan mutasi dari orang tua wajib diunggah' })
+  file_permohonan_ortu: string;
 
   @IsString()
   @IsOptional()
@@ -288,6 +287,7 @@ export class SubmitPengaduanDto {
   @IsString()
   @IsOptional()
   @MaxLength(20)
+  @IsWaNumber({ optional: true })
   wa?: string;
 
   @IsString()
@@ -297,6 +297,7 @@ export class SubmitPengaduanDto {
 
   @IsString()
   @IsNotEmpty({ message: 'Isi laporan wajib diisi' })
+  @MaxLength(5000, { message: 'Isi laporan maksimal 5000 karakter' })
   isi_laporan: string;
 
   @IsString()
@@ -318,6 +319,7 @@ export class SubmitIzinSiswaDto {
   @IsString()
   @IsOptional()
   @MaxLength(20)
+  @IsWaNumber({ optional: true })
   wa?: string;
 
   @IsString()
@@ -326,18 +328,18 @@ export class SubmitIzinSiswaDto {
 
   @IsString()
   @IsOptional()
+  @MaxLength(150, { message: 'Alasan lainnya maksimal 150 karakter' })
   alasan_lainnya?: string;
 
   @IsString()
   @IsOptional()
+  @MaxLength(1000, { message: 'Keterangan maksimal 1000 karakter' })
   keterangan?: string;
 
-  @IsString()
-  @IsNotEmpty({ message: 'Tanggal mulai wajib diisi' })
+  @IsDateOnly({ message: 'Tanggal keluar asrama wajib dipilih' })
   tanggal_mulai: string;
 
-  @IsString()
-  @IsNotEmpty({ message: 'Tanggal selesai wajib diisi' })
+  @IsDateOnly({ message: 'Tanggal kembali ke asrama wajib dipilih' })
   tanggal_selesai: string;
 }
 
@@ -350,6 +352,7 @@ export class SubmitBukuTamuDto {
   @IsString()
   @IsOptional()
   @MaxLength(20)
+  @IsWaNumber({ optional: true })
   wa?: string;
 
   @IsString()

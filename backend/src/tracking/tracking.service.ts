@@ -64,22 +64,21 @@ export class TrackingService {
     // Fetch applicant name from the specific table for friendly greeting (masked)
     let applicantName = '';
     try {
-      const allowedTables = [
-        'ptsp_sosialisasi',
-        'ptsp_peminjaman_sarana',
-        'ptsp_izin_penelitian',
-        'ptsp_legalisir',
-        'ptsp_pengganti_ijazah',
-        'ptsp_izin_magang',
-        'ptsp_mutasi_siswa',
-        'ptsp_pengaduan',
-        'ptsp_izin_siswa',
-        'ptsp_buku_tamu',
-      ];
-      if (allowedTables.includes(record.table_name)) {
-        const nameCol = record.table_name.includes('siswa') || record.table_name.includes('ijazah')
-          ? 'nama_siswa'
-          : 'nama';
+      // Kolom nama pemohon per tabel (ptsp_izin_siswa memakai `nama`, bukan `nama_siswa`).
+      const nameColumnByTable: Record<string, string> = {
+        ptsp_sosialisasi: 'nama',
+        ptsp_peminjaman_sarana: 'nama',
+        ptsp_izin_penelitian: 'nama',
+        ptsp_legalisir: 'nama',
+        ptsp_pengganti_ijazah: 'nama_siswa',
+        ptsp_izin_magang: 'nama',
+        ptsp_mutasi_siswa: 'nama_siswa',
+        ptsp_pengaduan: 'nama',
+        ptsp_izin_siswa: 'nama',
+        ptsp_buku_tamu: 'nama',
+      };
+      const nameCol = nameColumnByTable[record.table_name];
+      if (nameCol) {
         const formRow = await this.db.queryOne(
           `SELECT ${nameCol} as applicant_name FROM ${record.table_name} WHERE tracking_token::text = $1 LIMIT 1`,
           [record.tracking_token],
@@ -127,7 +126,7 @@ export class TrackingService {
         description: 'Berkas dan formulir berhasil masuk ke sistem PTSP MAN IC Gowa',
         status: 'completed' as const,
         timestamp: record.created_at
-          ? new Date(record.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+          ? new Date(record.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Makassar' })
           : undefined,
       },
       {
@@ -160,7 +159,7 @@ export class TrackingService {
           ? ('completed' as const)
           : ('pending' as const),
         timestamp: record.updated_at && isProcessing
-          ? new Date(record.updated_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+          ? new Date(record.updated_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Makassar' })
           : undefined,
       },
       {
@@ -176,7 +175,7 @@ export class TrackingService {
           ? ('rejected' as const)
           : ('pending' as const),
         timestamp: record.updated_at && isCompleted
-          ? new Date(record.updated_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+          ? new Date(record.updated_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Makassar' })
           : undefined,
       },
     ];
