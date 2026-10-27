@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Send } from 'lucide-react';
+import FormSelect from '@/components/ui/FormSelect';
 import FileUpload from '@/components/ui/FileUpload';
 import { submitPtspForm } from '@/lib/api';
 import { SubmissionResponse } from '@/types';
@@ -94,7 +95,7 @@ export default function LayananLegalisirForm({
             maxLength={60}
             value={formData.nama}
             onChange={(e) => handleChange('nama', e.target.value)}
-            placeholder="Contoh: Dr. Muh. Rifqi Fadhil, S.Pd., M.M."
+            placeholder="Contoh: Arshaka Imran Mappiara"
             className="ptsp-input"
           />
         </div>
@@ -123,7 +124,7 @@ export default function LayananLegalisirForm({
           <label className="block text-xs font-bold text-slate-700 mb-1">
             Jenis Dokumen <span className="text-red-500">*</span>
           </label>
-          <select
+          <FormSelect
             required
             value={formData.jenis_dokumen}
             onChange={(e) => handleChange('jenis_dokumen', e.target.value)}
@@ -136,7 +137,7 @@ export default function LayananLegalisirForm({
             <option value="Transkrip Nilai">Transkrip Nilai Akademik</option>
             <option value="Sertifikat / Piagam">Piagam Penghargaan / Sertifikat</option>
             <option value="Dokumen Lainnya">Dokumen Akademik Lainnya</option>
-          </select>
+          </FormSelect>
         </div>
 
         {/* Jumlah Lembar */}

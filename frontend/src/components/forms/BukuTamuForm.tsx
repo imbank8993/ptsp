@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Send, UserCheck } from 'lucide-react';
+import FormSelect from '@/components/ui/FormSelect';
 import { submitPtspForm } from '@/lib/api';
 import { SubmissionResponse } from '@/types';
 
@@ -78,7 +79,7 @@ export default function BukuTamuForm({
             maxLength={60}
             value={formData.nama}
             onChange={(e) => handleChange('nama', e.target.value)}
-            placeholder="Contoh: Drs. H. Ruslan, M.Ag."
+            placeholder="Contoh: Arshaka Imran Mappiara"
             className="ptsp-input"
           />
         </div>
@@ -110,7 +111,7 @@ export default function BukuTamuForm({
             maxLength={80}
             value={formData.instansi}
             onChange={(e) => handleChange('instansi', e.target.value)}
-            placeholder="Contoh: Kantor Wilayah Kemenag Sulsel"
+            placeholder="Contoh: Dinas Kesehatan Kab. Gowa"
             className="ptsp-input"
           />
         </div>
@@ -120,7 +121,7 @@ export default function BukuTamuForm({
           <label className="block text-xs font-bold text-slate-700 mb-1">
             Bertemu / Menemui <span className="text-red-500">*</span>
           </label>
-          <select
+          <FormSelect
             value={formData.bertemu_dengan}
             onChange={(e) => handleChange('bertemu_dengan', e.target.value)}
             className="ptsp-input bg-transparent cursor-pointer"
@@ -132,7 +133,7 @@ export default function BukuTamuForm({
             <option value="Wakamad Sarana & Prasarana">Wakamad Sarana & Prasarana</option>
             <option value="Wakamad Hubungan Masyarakat">Wakamad Humas & Kemitraan</option>
             <option value="Guru / Pegawai Tertentu">Guru / Tenaga Pendidik</option>
-          </select>
+          </FormSelect>
         </div>
 
         {/* Keperluan / Tujuan */}

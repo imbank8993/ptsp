@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Megaphone, Calendar, Clock, Send } from 'lucide-react';
+import FormSelect from '@/components/ui/FormSelect';
 import FileUpload from '@/components/ui/FileUpload';
 import DatePicker from '@/components/ui/DatePicker';
 import { submitPtspForm } from '@/lib/api';
@@ -118,7 +119,7 @@ export default function SosialisasiForm({ onSuccess, onProgressChange }: Sosiali
             maxLength={60}
             value={formData.nama}
             onChange={(e) => handleChange('nama', e.target.value)}
-            placeholder="Contoh: Dr. Muh. Rifqi Fadhil, S.Pd., M.M."
+            placeholder="Contoh: Arshaka Imran Mappiara"
             className="ptsp-input"
           />
         </div>
@@ -156,7 +157,7 @@ export default function SosialisasiForm({ onSuccess, onProgressChange }: Sosiali
             maxLength={80}
             value={formData.instansi}
             onChange={(e) => handleChange('instansi', e.target.value)}
-            placeholder="Contoh: Universitas Hasanuddin"
+            placeholder="Contoh: Dinas Kesehatan Kab. Gowa"
             className="ptsp-input"
           />
         </div>
@@ -185,7 +186,7 @@ export default function SosialisasiForm({ onSuccess, onProgressChange }: Sosiali
           <label className="block text-xs font-bold text-slate-700 mb-1">
             Jenis Sosialisasi <span className="text-red-500">*</span>
           </label>
-          <select
+          <FormSelect
             required
             value={formData.jenis}
             onChange={(e) => handleChange('jenis', e.target.value)}
@@ -197,7 +198,7 @@ export default function SosialisasiForm({ onSuccess, onProgressChange }: Sosiali
             <option value="Program Beasiswa">Pengenalan Program Beasiswa</option>
             <option value="Karier & Profesi">Edukasi Karier & Kepemimpinan</option>
             <option value="Lainnya">Kategori Lainnya</option>
-          </select>
+          </FormSelect>
         </div>
 
         {/* Jumlah Anggota Tim */}

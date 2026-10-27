@@ -106,7 +106,7 @@ export default function IzinMagangForm({
             maxLength={60}
             value={formData.nama}
             onChange={(e) => handleChange('nama', e.target.value)}
-            placeholder="Contoh: Muhammad Fikri Pratama"
+            placeholder="Contoh: Arshaka Imran Mappiara"
             className="ptsp-input"
           />
         </div>
@@ -144,7 +144,7 @@ export default function IzinMagangForm({
             maxLength={100}
             value={formData.sekolah_kampus}
             onChange={(e) => handleChange('sekolah_kampus', e.target.value)}
-            placeholder="Contoh: UIN Alauddin Makassar"
+            placeholder="Contoh: Dinas Kesehatan Kab. Gowa"
             className="ptsp-input"
           />
         </div>

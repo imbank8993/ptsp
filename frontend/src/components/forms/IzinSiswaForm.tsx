@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Send } from 'lucide-react';
+import FormSelect from '@/components/ui/FormSelect';
 import DatePicker from '@/components/ui/DatePicker';
 import { submitPtspForm } from '@/lib/api';
 import { todayWita } from '@/lib/datetime';
@@ -106,7 +107,7 @@ export default function IzinSiswaForm({
             maxLength={60}
             value={formData.nama}
             onChange={(e) => handleChange('nama', e.target.value)}
-            placeholder="Contoh: Muhammad Naufal Al-Ghifari"
+            placeholder="Contoh: Arshaka Imran Mappiara"
             className="ptsp-input"
           />
         </div>
@@ -151,7 +152,7 @@ export default function IzinSiswaForm({
           <label className="block text-xs font-bold text-slate-700 mb-1">
             Alasan Izin <span className="text-red-500">*</span>
           </label>
-          <select
+          <FormSelect
             value={formData.alasan}
             onChange={(e) => handleChange('alasan', e.target.value as any)}
             className="ptsp-input bg-transparent cursor-pointer"
@@ -159,7 +160,7 @@ export default function IzinSiswaForm({
             <option value="Izin">Izin Keperluan Keluarga</option>
             <option value="Sakit">Sakit / Perawatan Medis</option>
             <option value="Lainnya">Lainnya (Perlombaan / Tugas Luar)</option>
-          </select>
+          </FormSelect>
         </div>
 
         {/* Alasan Lainnya if selected */}

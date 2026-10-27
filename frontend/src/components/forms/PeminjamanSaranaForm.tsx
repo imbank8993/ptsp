@@ -127,7 +127,7 @@ export default function PeminjamanSaranaForm({
             maxLength={60}
             value={formData.nama}
             onChange={(e) => handleChange('nama', e.target.value)}
-            placeholder="Contoh: Dr. Muh. Rifqi Fadhil, S.Pd., M.M."
+            placeholder="Contoh: Arshaka Imran Mappiara"
             className="ptsp-input"
           />
         </div>

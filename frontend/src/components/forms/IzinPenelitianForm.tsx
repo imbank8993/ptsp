@@ -109,7 +109,7 @@ export default function IzinPenelitianForm({
             maxLength={60}
             value={formData.nama}
             onChange={(e) => handleChange('nama', e.target.value)}
-            placeholder="Contoh: Dr. Muh. Rifqi Fadhil, S.Pd., M.M."
+            placeholder="Contoh: Arshaka Imran Mappiara"
             className="ptsp-input"
           />
         </div>
@@ -147,7 +147,7 @@ export default function IzinPenelitianForm({
             maxLength={80}
             value={formData.instansi}
             onChange={(e) => handleChange('instansi', e.target.value)}
-            placeholder="Contoh: Universitas Indonesia"
+            placeholder="Contoh: Dinas Kesehatan Kab. Gowa"
             className="ptsp-input"
           />
         </div>

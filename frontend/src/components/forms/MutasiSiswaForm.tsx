@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Send } from 'lucide-react';
+import FormSelect from '@/components/ui/FormSelect';
 import FileUpload from '@/components/ui/FileUpload';
 import DatePicker from '@/components/ui/DatePicker';
 import { submitPtspForm } from '@/lib/api';
@@ -107,7 +108,7 @@ export default function MutasiSiswaForm({
             maxLength={60}
             value={formData.nama_siswa}
             onChange={(e) => handleChange('nama_siswa', e.target.value)}
-            placeholder="Contoh: Muhammad Rayhan Pratama"
+            placeholder="Contoh: Arshaka Imran Mappiara"
             className="ptsp-input"
           />
         </div>
@@ -171,14 +172,14 @@ export default function MutasiSiswaForm({
           <label className="block text-xs font-bold text-slate-700 mb-1">
             Jenis Kelamin <span className="text-red-500">*</span>
           </label>
-          <select
+          <FormSelect
             value={formData.jenis_kelamin}
             onChange={(e) => handleChange('jenis_kelamin', e.target.value)}
             className="ptsp-input bg-transparent cursor-pointer"
           >
             <option value="Laki-laki">Laki-laki</option>
             <option value="Perempuan">Perempuan</option>
-          </select>
+          </FormSelect>
         </div>
 
         {/* Nama Ibu Kandung */}
@@ -195,7 +196,7 @@ export default function MutasiSiswaForm({
             maxLength={60}
             value={formData.nama_ibu}
             onChange={(e) => handleChange('nama_ibu', e.target.value)}
-            placeholder="Contoh: Siti Nurhaliza"
+            placeholder="Contoh: Arshaka Imran Mappiara"
             className="ptsp-input"
           />
         </div>

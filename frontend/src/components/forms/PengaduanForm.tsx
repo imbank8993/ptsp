@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Send, ShieldAlert } from 'lucide-react';
+import FormSelect from '@/components/ui/FormSelect';
 import FileUpload from '@/components/ui/FileUpload';
 import { submitPtspForm } from '@/lib/api';
 import { SubmissionResponse } from '@/types';
@@ -105,7 +106,7 @@ export default function PengaduanForm({
             maxLength={60}
             value={isAnonim ? 'Anonim' : formData.nama}
             onChange={(e) => handleChange('nama', e.target.value)}
-            placeholder={isAnonim ? 'Pengirim Anonim' : 'Contoh: H. Ahmad Subardjo'}
+            placeholder={isAnonim ? 'Pengirim Anonim' : 'Contoh: Arshaka Imran Mappiara'}
             className="ptsp-input disabled:opacity-50"
           />
         </div>
@@ -131,7 +132,7 @@ export default function PengaduanForm({
           <label className="block text-xs font-bold text-slate-700 mb-1">
             Jenis Laporan / Pengaduan <span className="text-red-500">*</span>
           </label>
-          <select
+          <FormSelect
             required
             value={formData.jenis_laporan}
             onChange={(e) => handleChange('jenis_laporan', e.target.value)}
@@ -144,7 +145,7 @@ export default function PengaduanForm({
             <option value="Kebersihan & Kantin">Kebersihan Lingkungan & Layanan Konsumsi/Kantin</option>
             <option value="Keamanan & Ketertiban">Keamanan, Kenyamanan & Ketertiban Kampus</option>
             <option value="Aspirasi & Saran">Aspirasi, Saran & Masukan Umum</option>
-          </select>
+          </FormSelect>
         </div>
 
         {/* Isi Laporan */}

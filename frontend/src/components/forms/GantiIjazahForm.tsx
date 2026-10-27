@@ -113,7 +113,7 @@ export default function GantiIjazahForm({
             maxLength={60}
             value={formData.nama_siswa}
             onChange={(e) => handleChange('nama_siswa', e.target.value)}
-            placeholder="Contoh: Andi Muhammad Alfian"
+            placeholder="Contoh: Arshaka Imran Mappiara"
             className="ptsp-input"
           />
         </div>
