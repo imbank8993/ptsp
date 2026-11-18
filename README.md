@@ -110,7 +110,9 @@ npm run build
 ### D. Deploy Produksi (GitHub Actions → GHCR → VPS)
 Push ke `main` menjalankan `.github/workflows/deploy.yml`:
 1. **build-images** — image `ptsp-backend` dan `ptsp-frontend` dibangun di runner GitHub (bukan di VPS, agar CPU VPS tidak penuh saat ujian CBT) lalu di-push ke GHCR privat sebagai `ghcr.io/imbank8993/ptsp-<backend|frontend>:<sha>` dan `:latest`. `CACHEBUST` diisi waktu run (pengganti `BUILD_TIMESTAMP` lama).
-2. **deploy** — lewat SSH, VPS menjalankan `git reset --hard origin/main`, memeriksa `backend/.env`, login GHCR sementara dengan token job, `docker compose pull`, menandai versi tersebut sebagai `:latest`, lalu `docker compose up -d --no-build --remove-orphans`. Tiga versi terakhir tiap image disimpan untuk rollback.
+2. **deploy** — lewat SSH, VPS mengambil dan me-reset kode ke commit workflow (`github.sha`) agar sesuai dengan versi image, memeriksa `backend/.env`, login GHCR sementara dengan token job, `docker compose pull`, menandai versi tersebut sebagai `:latest`, lalu `docker compose up -d --no-build --remove-orphans`. Tiga versi terakhir tiap image disimpan untuk rollback.
+
+Autentikasi `git clone`/`git fetch` ke repo privat memakai `GITHUB_TOKEN` job dengan izin `contents: read` melalui header HTTP sementara. Token tidak disimpan di URL remote, `.git/config`, atau credential helper VPS, dan tidak memerlukan PAT tambahan.
 
 **Rollback** ke versi sebelumnya (image masih ada di VPS):
 ```bash

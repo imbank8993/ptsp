@@ -100,17 +100,37 @@ jobs:
             # Direktori target di VPS (default: /www/wwwroot/ptsp untuk aaPanel)
             DEPLOY_PATH="${{ secrets.VPS_DEPLOY_PATH || '/www/wwwroot/ptsp' }}"
 
+            : "${DEPLOY_GITHUB_TOKEN:?Token GitHub Actions tidak tersedia}"
+            : "${DEPLOY_SHA:?Commit deployment tidak tersedia}"
+
+            # Repo privat memerlukan autentikasi juga untuk clone/fetch di VPS.
+            # Header hanya berlaku selama perintah Git, tanpa menyimpan token
+            # di remote URL, .git/config, atau credential helper VPS.
+            GIT_AUTH_HEADER="$(printf 'x-access-token:%s' "$DEPLOY_GITHUB_TOKEN" | base64 | tr -d '\n')"
+            git_authenticated() {
+              GIT_TERMINAL_PROMPT=0 \
+              GIT_CONFIG_COUNT=3 \
+              GIT_CONFIG_KEY_0=credential.helper \
+              GIT_CONFIG_VALUE_0= \
+              GIT_CONFIG_KEY_1=http.https://github.com/.extraheader \
+              GIT_CONFIG_VALUE_1= \
+              GIT_CONFIG_KEY_2=http.https://github.com/.extraheader \
+              GIT_CONFIG_VALUE_2="AUTHORIZATION: basic $GIT_AUTH_HEADER" \
+                git "$@"
+            }
+
             if [ ! -d "$DEPLOY_PATH" ]; then
               echo "Direktori $DEPLOY_PATH belum ada. Melakukan git clone..."
               mkdir -p "$(dirname "$DEPLOY_PATH")"
-              git clone https://github.com/imbank8993/ptsp.git "$DEPLOY_PATH"
+              git_authenticated clone https://github.com/imbank8993/ptsp.git "$DEPLOY_PATH"
             fi
 
             cd "$DEPLOY_PATH"
 
-            echo "📥 [2/6] Mengambil commit terbaru dari origin/main..."
-            git fetch origin main
-            git reset --hard origin/main
+            echo "📥 [2/6] Mengambil commit $DEPLOY_SHA dari origin..."
+            git_authenticated fetch origin "$DEPLOY_SHA"
+            unset GIT_AUTH_HEADER
+            git reset --hard "$DEPLOY_SHA"
 
             # backend/.env berisi kredensial dan TIDAK disimpan di git.
             # File ini harus sudah ada di VPS (dibuat manual sekali, lalu dipertahankan
@@ -125,7 +145,6 @@ jobs:
             # Login GHCR hanya selama pull; token job kedaluwarsa begitu job selesai.
             PREFIX="ghcr.io/imbank8993/ptsp"
             export PTSP_IMAGE_PREFIX="$PREFIX"
-            : "${DEPLOY_GITHUB_TOKEN:?Token GitHub Actions tidak tersedia}"
             printf '%s' "$DEPLOY_GITHUB_TOKEN" | docker login ghcr.io -u "$DEPLOY_ACTOR" --password-stdin
             unset DEPLOY_GITHUB_TOKEN
 
