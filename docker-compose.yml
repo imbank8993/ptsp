@@ -1,6 +1,9 @@
+# Image dibangun di GitHub Actions dan disimpan di GHCR; VPS hanya `docker compose pull`.
+# `build:` tetap ada sebagai cadangan build darurat langsung di VPS (`docker compose build`).
 services:
   # ── 1. Backend REST API (NestJS) ─────────────────────────────────────────────
   ptsp-backend:
+    image: ${PTSP_IMAGE_PREFIX:-ghcr.io/imbank8993/ptsp}-backend:${PTSP_IMAGE_TAG:-latest}
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -20,6 +23,7 @@ services:
 
   # ── 2. Frontend Application (Next.js) ────────────────────────────────────────
   ptsp-frontend:
+    image: ${PTSP_IMAGE_PREFIX:-ghcr.io/imbank8993/ptsp}-frontend:${PTSP_IMAGE_TAG:-latest}
     build:
       context: ./frontend
       dockerfile: Dockerfile

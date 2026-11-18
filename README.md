@@ -106,3 +106,23 @@ npm run dev:frontend  # Port 3001 (http://localhost:3001)
 ```bash
 npm run build
 ```
+
+### D. Deploy Produksi (GitHub Actions → GHCR → VPS)
+Push ke `main` menjalankan `.github/workflows/deploy.yml`:
+1. **build-images** — image `ptsp-backend` dan `ptsp-frontend` dibangun di runner GitHub (bukan di VPS, agar CPU VPS tidak penuh saat ujian CBT) lalu di-push ke GHCR privat sebagai `ghcr.io/imbank8993/ptsp-<backend|frontend>:<sha>` dan `:latest`. `CACHEBUST` diisi waktu run (pengganti `BUILD_TIMESTAMP` lama).
+2. **deploy** — lewat SSH, VPS menjalankan `git reset --hard origin/main`, memeriksa `backend/.env`, login GHCR sementara dengan token job, `docker compose pull`, menandai versi tersebut sebagai `:latest`, lalu `docker compose up -d --no-build --remove-orphans`. Tiga versi terakhir tiap image disimpan untuk rollback.
+
+**Rollback** ke versi sebelumnya (image masih ada di VPS):
+```bash
+cd /www/wwwroot/ptsp
+docker images ghcr.io/imbank8993/ptsp-backend   # lihat tag <sha> yang tersedia
+PTSP_IMAGE_TAG=<sha-lama> docker compose up -d --no-build
+```
+Atau jalankan ulang workflow run lama dari tab Actions (Re-run jobs).
+
+**Build darurat di VPS** (mis. GitHub Actions/GHCR bermasalah) — `build:` tetap ada di `docker-compose.yml`. Perintah ini membebani CPU VPS, jadi hindari saat ujian:
+```bash
+cd /www/wwwroot/ptsp
+BUILD_TIMESTAMP=$(date +%s) docker compose build
+docker compose up -d --no-build
+```
