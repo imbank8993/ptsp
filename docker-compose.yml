@@ -17,7 +17,11 @@ services:
       - PORT=3003
       - NODE_ENV=production
     ports:
-      - "3003:3003"
+      # Hanya localhost; publik lewat reverse proxy aaPanel.
+      - "${PTSP_BIND_ADDR:-127.0.0.1}:3003:3003"
+    extra_hosts:
+      # PostgreSQL aaPanel di host: DATABASE_URL=...@host.docker.internal:5432/acca_db
+      - "host.docker.internal:host-gateway"
     networks:
       - ptsp-network
 
@@ -37,7 +41,7 @@ services:
       - NEXT_PUBLIC_API_URL=
       - BACKEND_INTERNAL_URL=http://ptsp-backend:3003
     ports:
-      - "3001:3001"
+      - "${PTSP_BIND_ADDR:-127.0.0.1}:3001:3001"
     depends_on:
       - ptsp-backend
     networks:
